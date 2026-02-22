@@ -36,8 +36,8 @@ jobs:
 
       - name: Build
         env:
-          SITE_URL: https://${{ github.repository_owner }}.github.io
-          BASE_PATH: /${{ github.event.repository.name }}/
+          SITE_URL: https://hudba.hippou.cz
+          BASE_PATH: /
         run: npm run build
 
       - name: Upload Pages artifact
