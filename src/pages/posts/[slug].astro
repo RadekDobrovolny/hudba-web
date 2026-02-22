@@ -1,0 +1,48 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import type { Post } from "@/lib/api";
+import { fetchPublishedPosts } from "@/lib/api";
+import { serializeLexicalToHtml } from "@/lib/lexicalSerializer";
+
+const dateFormatter = new Intl.DateTimeFormat("cs-CZ", { dateStyle: "long" });
+
+export async function getStaticPaths() {
+  const posts = await fetchPublishedPosts();
+
+  return posts.map((post) => ({
+    params: { slug: post.slug },
+    props: { post },
+  }));
+}
+
+interface Props {
+  post: Post;
+}
+
+const { post } = Astro.props;
+const htmlContent = serializeLexicalToHtml(post.content);
+const baseUrl = import.meta.env.BASE_URL;
+---
+
+<BaseLayout title={`${post.title} | Hudba Mag`}>
+  <article class="space-y-8">
+    <header class="space-y-3">
+      <a class="inline-block text-sm text-stone-600" href={baseUrl}>Zpet na prehled</a>
+      <h1 class="text-4xl md:text-5xl">{post.title}</h1>
+      {
+        post.publishedAt && (
+          <time
+            class="block text-sm text-stone-500"
+            datetime={post.publishedAt}
+          >
+            {dateFormatter.format(new Date(post.publishedAt))}
+          </time>
+        )
+      }
+    </header>
+
+    <section class="space-y-4 [&_h1]:text-4xl [&_h2]:text-3xl [&_h3]:text-2xl [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:leading-relaxed [&_ul]:list-disc [&_ul]:pl-6">
+      <Fragment set:html={htmlContent} />
+    </section>
+  </article>
+</BaseLayout>

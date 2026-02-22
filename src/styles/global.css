@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  body {
+    @apply bg-stone-50 text-stone-900 antialiased;
+    font-family: "Source Sans 3", "Segoe UI", sans-serif;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-black tracking-tight text-stone-950;
+  }
+
+  p {
+    @apply leading-relaxed;
+  }
+
+  a {
+    @apply text-stone-900 underline decoration-stone-400 underline-offset-4 transition-colors hover:text-black hover:decoration-stone-700;
+  }
+}
