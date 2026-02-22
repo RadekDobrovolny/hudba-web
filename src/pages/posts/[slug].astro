@@ -1,7 +1,7 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import type { Post } from "@/lib/api";
-import { fetchPublishedPosts } from "@/lib/api";
+import { fetchPublishedPosts, getPostAuthor, getPostTags } from "@/lib/api";
 import { serializeLexicalToHtml } from "@/lib/lexicalSerializer";
 import { generateCloudSvgMarkup } from "@/lib/slugCloudArt";
 
@@ -24,6 +24,10 @@ const { post } = Astro.props;
 const htmlContent = serializeLexicalToHtml(post.content);
 const cloudSvg = generateCloudSvgMarkup(post.slug);
 const baseUrl = import.meta.env.BASE_URL;
+const author = getPostAuthor(post);
+const tags = getPostTags(post);
+const hasTags = tags.length > 0;
+const authorUrl = author ? `${baseUrl}autori/${author.id}/` : null;
 ---
 
 <BaseLayout title={`${post.title} | Hudba Mag`}>
@@ -33,16 +37,42 @@ const baseUrl = import.meta.env.BASE_URL;
     </div>
 
     <header class="space-y-3">
-      <a class="inline-block text-sm text-stone-600" href={baseUrl}>Zpet na prehled</a>
+      <a class="inline-block text-sm text-stone-600" href={baseUrl}>Zpět na přehled</a>
       <h1 class="text-4xl md:text-5xl">{post.title}</h1>
       {
-        post.publishedAt && (
-          <time
-            class="block text-sm text-stone-500"
-            datetime={post.publishedAt}
-          >
-            {dateFormatter.format(new Date(post.publishedAt))}
-          </time>
+        (author || hasTags || post.publishedAt) && (
+          <p class="text-sm text-stone-500">
+            {
+              author && authorUrl && (
+                <a href={authorUrl}>
+                  {author.name}
+                </a>
+              )
+            }
+            {author && hasTags && <span> · </span>}
+            {
+              hasTags && (
+                <span>
+                  {
+                    tags.map((tag, index) => (
+                      <span>
+                        {index > 0 && <span>, </span>}
+                        <a href={`${baseUrl}tagy/${tag.id}/`}>{tag.name}</a>
+                      </span>
+                    ))
+                  }
+                </span>
+              )
+            }
+            {(author || hasTags) && post.publishedAt && <span> · </span>}
+            {
+              post.publishedAt && (
+                <time datetime={post.publishedAt}>
+                  {dateFormatter.format(new Date(post.publishedAt))}
+                </time>
+              )
+            }
+          </p>
         )
       }
     </header>

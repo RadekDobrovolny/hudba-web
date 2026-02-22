@@ -1,6 +1,6 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
-import { fetchPublishedPosts } from "@/lib/api";
+import { fetchPublishedPosts, getPostAuthor, getPostTags } from "@/lib/api";
 import { createExcerpt } from "@/lib/lexicalSerializer";
 
 const dateFormatter = new Intl.DateTimeFormat("cs-CZ", { dateStyle: "long" });
@@ -20,26 +20,59 @@ const baseUrl = import.meta.env.BASE_URL;
   <section aria-label="Seznam clanku">
     <ul class="space-y-4">
       {
-        posts.map((post) => (
-          <li class="rounded-xl border border-stone-200 bg-white p-5 transition-all hover:-translate-y-0.5 hover:border-stone-300 hover:shadow-sm">
-            <article class="space-y-2">
-              <h2 class="text-2xl">
-                <a href={`${baseUrl}posts/${post.slug}/`}>{post.title}</a>
-              </h2>
-              {
-                post.publishedAt && (
-                  <time
-                    class="block text-sm text-stone-500"
-                    datetime={post.publishedAt}
-                  >
-                    {dateFormatter.format(new Date(post.publishedAt))}
-                  </time>
-                )
-              }
-              <p class="text-stone-700">{createExcerpt(post.content, 200)}</p>
-            </article>
-          </li>
-        ))
+        posts.map((post) => {
+          const author = getPostAuthor(post);
+          const tags = getPostTags(post);
+          const hasTags = tags.length > 0;
+          const authorUrl = author ? `${baseUrl}autori/${author.id}/` : null;
+
+          return (
+            <li class="rounded-xl border border-stone-200 bg-white p-5 transition-all hover:-translate-y-0.5 hover:border-stone-300 hover:shadow-sm">
+              <article class="space-y-2">
+                <h2 class="text-2xl">
+                  <a href={`${baseUrl}posts/${post.slug}/`}>{post.title}</a>
+                </h2>
+                {
+                  (author || hasTags || post.publishedAt) && (
+                    <p class="text-sm text-stone-500">
+                      {
+                        author && authorUrl && (
+                          <a href={authorUrl}>
+                            {author.name}
+                          </a>
+                        )
+                      }
+                      {author && hasTags && <span> · </span>}
+                      {
+                        hasTags && (
+                          <span>
+                            {
+                              tags.map((tag, index) => (
+                                <span>
+                                  {index > 0 && <span>, </span>}
+                                  <a href={`${baseUrl}tagy/${tag.id}/`}>{tag.name}</a>
+                                </span>
+                              ))
+                            }
+                          </span>
+                        )
+                      }
+                      {(author || hasTags) && post.publishedAt && <span> · </span>}
+                      {
+                        post.publishedAt && (
+                          <time datetime={post.publishedAt}>
+                            {dateFormatter.format(new Date(post.publishedAt))}
+                          </time>
+                        )
+                      }
+                    </p>
+                  )
+                }
+                <p class="text-stone-700">{createExcerpt(post.content, 200)}</p>
+              </article>
+            </li>
+          );
+        })
       }
     </ul>
   </section>

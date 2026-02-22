@@ -1,0 +1,95 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import type { Post } from "@/lib/api";
+import { fetchPublishedPosts, getPostAuthor, getPostTags } from "@/lib/api";
+import { createExcerpt } from "@/lib/lexicalSerializer";
+
+const dateFormatter = new Intl.DateTimeFormat("cs-CZ", { dateStyle: "long" });
+
+interface Props {
+  tagId: string;
+  tagName: string;
+  posts: Post[];
+}
+
+export async function getStaticPaths() {
+  const posts = await fetchPublishedPosts();
+  const postsByTag = new Map<string, { tagName: string; posts: Post[] }>();
+
+  for (const post of posts) {
+    const tags = getPostTags(post);
+    for (const tag of tags) {
+      if (!postsByTag.has(tag.id)) {
+        postsByTag.set(tag.id, { tagName: tag.name, posts: [] });
+      }
+
+      postsByTag.get(tag.id)?.posts.push(post);
+    }
+  }
+
+  return Array.from(postsByTag.entries()).map(([tagId, tagData]) => ({
+    params: { tagId },
+    props: {
+      tagId,
+      tagName: tagData.tagName,
+      posts: tagData.posts,
+    },
+  }));
+}
+
+const { tagName, posts } = Astro.props as Props;
+const baseUrl = import.meta.env.BASE_URL;
+---
+
+<BaseLayout title={`${tagName} | Hudba Mag`}>
+  <header class="mb-10 space-y-3">
+    <a class="inline-block text-sm text-stone-600" href={baseUrl}>Zpět na přehled</a>
+    <h1 class="text-4xl md:text-5xl">Tag: {tagName}</h1>
+    <p class="text-sm text-stone-500">
+      {posts.length} {posts.length === 1 ? "clanek" : "clanky"}
+    </p>
+  </header>
+
+  <section aria-label="Clanky tagu">
+    <ul class="space-y-4">
+      {
+        posts.map((post) => {
+          const author = getPostAuthor(post);
+          const authorUrl = author ? `${baseUrl}autori/${author.id}/` : null;
+
+          return (
+            <li class="rounded-xl border border-stone-200 bg-white p-5 transition-all hover:-translate-y-0.5 hover:border-stone-300 hover:shadow-sm">
+              <article class="space-y-2">
+                <h2 class="text-2xl">
+                  <a href={`${baseUrl}posts/${post.slug}/`}>{post.title}</a>
+                </h2>
+                {
+                  (author || post.publishedAt) && (
+                    <p class="text-sm text-stone-500">
+                      {
+                        author && authorUrl && (
+                          <a href={authorUrl}>
+                            {author.name}
+                          </a>
+                        )
+                      }
+                      {author && post.publishedAt && <span> · </span>}
+                      {
+                        post.publishedAt && (
+                          <time datetime={post.publishedAt}>
+                            {dateFormatter.format(new Date(post.publishedAt))}
+                          </time>
+                        )
+                      }
+                    </p>
+                  )
+                }
+                <p class="text-stone-700">{createExcerpt(post.content, 200)}</p>
+              </article>
+            </li>
+          );
+        })
+      }
+    </ul>
+  </section>
+</BaseLayout>
